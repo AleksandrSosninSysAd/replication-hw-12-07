@@ -78,5 +78,72 @@ flowchart TD
         RO-repl RO-repl RO-repl      MASTER -.-> PASSIVE SLAVE (RO, failover)
 ```
 
-## Задание 3* (дополнительное)
-Настройка выбранного шардинга в Docker — будет добавлено при выполнении (optional, на зачёт не влияет).
+## Задание 3* (выполнено): шардинг в Docker (PostgreSQL + postgres_fdw)
+Реализованы выбранные в задании 2 методы: горизонтальный шардинг books (3 шарда по category_id) и вертикальный шардинг users (profile/private на отдельных узлах); stores — целиком на master.
+Конфигурация: sharding/docker-compose.yml (6 сервисов: pg_master, pg_shard1..3, pg_users_profile, pg_users_private; сеть sharding) и sharding/conf/*/*.sql (master: FDW+foreign tables+view books+rules+stores+users foreign+view users_full; шарды: CHECK+индекс; users: свои столбцы).
+Запуск: docker-compose up -d.
+### Доказательства (транскрипт)
+===== 1. docker-compose ps =====
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+
+===== 2. horizontal: books per shard =====
+ id | category_id | title 
+----+-------------+-------
+  1 |           1 | book1
+  2 |           2 | book2
+  4 |           2 | book4
+  8 |           2 | book8
+  9 |           1 | book9
+(5 rows)
+
+ id | category_id | title 
+----+-------------+-------
+  3 |           5 | book3
+  6 |           5 | book6
+(2 rows)
+
+ id | category_id | title  
+----+-------------+--------
+  5 |           7 | book5
+  7 |           9 | book7
+ 10 |           8 | book10
+(3 rows)
+
+
+===== 3. vertical: users_full join across nodes =====
+ id | username |       email       | password_hash | bio  | settings 
+----+----------+-------------------+---------------+------+----------
+  1 | igor     | igor@example.com  | hash1         | bio1 | set1
+  2 | masha    | masha@example.com | hash2         | bio2 | set2
+(2 rows)
+
+
+===== 4. users_profile node =====
+ id | username |       email       
+----+----------+-------------------
+  1 | igor     | igor@example.com
+  2 | masha    | masha@example.com
+(2 rows)
+
+
+===== 5. users_private node =====
+ id | password_hash 
+----+---------------
+  1 | hash1
+  2 | hash2
+(2 rows)
+
+
+===== 6. stores on master =====
+ id |  name  |  city  |   address   
+----+--------+--------+-------------
+  1 | Store1 | Tyumen | Lenina 1
+  2 | Store2 | Moscow | Tverskaya 2
+(2 rows)
+
+
+===== 7. CHECK enforcement (expect error) =====
+ERROR:  new row for relation "books" violates check constraint "category_id_check"
+DETAIL:  Failing row contains (99, 7, X, wrong, 2000).
+### Выводы
+Горизонтальный шардинг: 10 книг распределились 5/2/3 по диапазонам category_id. Вертикальный: users_full собирает данные с двух узлов по id. Stores на master. CHECK на шарде отклоняет чужой диапазон (ERROR). Маршрутизация INSERT — правилами на master-координаторе.

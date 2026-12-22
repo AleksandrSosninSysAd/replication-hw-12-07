@@ -1,0 +1,62 @@
+===== 1. docker-compose ps =====
+NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+
+===== 2. horizontal: books per shard =====
+ id | category_id | title 
+----+-------------+-------
+  1 |           1 | book1
+  2 |           2 | book2
+  4 |           2 | book4
+  8 |           2 | book8
+  9 |           1 | book9
+(5 rows)
+
+ id | category_id | title 
+----+-------------+-------
+  3 |           5 | book3
+  6 |           5 | book6
+(2 rows)
+
+ id | category_id | title  
+----+-------------+--------
+  5 |           7 | book5
+  7 |           9 | book7
+ 10 |           8 | book10
+(3 rows)
+
+
+===== 3. vertical: users_full join across nodes =====
+ id | username |       email       | password_hash | bio  | settings 
+----+----------+-------------------+---------------+------+----------
+  1 | igor     | igor@example.com  | hash1         | bio1 | set1
+  2 | masha    | masha@example.com | hash2         | bio2 | set2
+(2 rows)
+
+
+===== 4. users_profile node =====
+ id | username |       email       
+----+----------+-------------------
+  1 | igor     | igor@example.com
+  2 | masha    | masha@example.com
+(2 rows)
+
+
+===== 5. users_private node =====
+ id | password_hash 
+----+---------------
+  1 | hash1
+  2 | hash2
+(2 rows)
+
+
+===== 6. stores on master =====
+ id |  name  |  city  |   address   
+----+--------+--------+-------------
+  1 | Store1 | Tyumen | Lenina 1
+  2 | Store2 | Moscow | Tverskaya 2
+(2 rows)
+
+
+===== 7. CHECK enforcement (expect error) =====
+ERROR:  new row for relation "books" violates check constraint "category_id_check"
+DETAIL:  Failing row contains (99, 7, X, wrong, 2000).

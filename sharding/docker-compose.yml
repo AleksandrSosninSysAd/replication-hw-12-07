@@ -1,0 +1,64 @@
+services:
+  pg_master:
+    image: postgres:16
+    container_name: pg_master
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app
+    ports: ["55432:5432"]
+    volumes:
+      - ./conf/master/master.sql:/docker-entrypoint-initdb.d/master.sql
+    networks: [sharding]
+  pg_shard1:
+    image: postgres:16
+    container_name: pg_shard1
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app
+    ports: ["55433:5432"]
+    volumes:
+      - ./conf/shard1/shard1.sql:/docker-entrypoint-initdb.d/shard1.sql
+    networks: [sharding]
+  pg_shard2:
+    image: postgres:16
+    container_name: pg_shard2
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app
+    ports: ["55434:5432"]
+    volumes:
+      - ./conf/shard2/shard2.sql:/docker-entrypoint-initdb.d/shard2.sql
+    networks: [sharding]
+  pg_shard3:
+    image: postgres:16
+    container_name: pg_shard3
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app
+    ports: ["55435:5432"]
+    volumes:
+      - ./conf/shard3/shard3.sql:/docker-entrypoint-initdb.d/shard3.sql
+    networks: [sharding]
+  pg_users_profile:
+    image: postgres:16
+    container_name: pg_users_profile
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app
+    ports: ["55436:5432"]
+    volumes:
+      - ./conf/users_profile/users_profile.sql:/docker-entrypoint-initdb.d/users_profile.sql
+    networks: [sharding]
+  pg_users_private:
+    image: postgres:16
+    container_name: pg_users_private
+    environment:
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: app
+    ports: ["55437:5432"]
+    volumes:
+      - ./conf/users_private/users_private.sql:/docker-entrypoint-initdb.d/users_private.sql
+    networks: [sharding]
+networks:
+  sharding:
+    driver: bridge
