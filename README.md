@@ -81,10 +81,17 @@ flowchart TD
 ## Задание 3* (выполнено): шардинг в Docker (PostgreSQL + postgres_fdw)
 Реализованы выбранные в задании 2 методы: горизонтальный шардинг books (3 шарда по category_id) и вертикальный шардинг users (profile/private на отдельных узлах); stores — целиком на master.
 Конфигурация: sharding/docker-compose.yml (6 сервисов: pg_master, pg_shard1..3, pg_users_profile, pg_users_private; сеть sharding) и sharding/conf/*/*.sql (master: FDW+foreign tables+view books+rules+stores+users foreign+view users_full; шарды: CHECK+индекс; users: свои столбцы).
-Запуск: docker-compose up -d.
+Запуск: cd sharding && docker-compose up -d.
 ### Доказательства (транскрипт)
+```
 ===== 1. docker-compose ps =====
-NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
+NAME               IMAGE         COMMAND                  SERVICE            CREATED         STATUS         PORTS
+pg_master          postgres:16   "docker-entrypoint.s…"   pg_master          9 minutes ago   Up 9 minutes   0.0.0.0:55432->5432/tcp, [::]:55432->5432/tcp
+pg_shard1          postgres:16   "docker-entrypoint.s…"   pg_shard1          9 minutes ago   Up 9 minutes   0.0.0.0:55433->5432/tcp, [::]:55433->5432/tcp
+pg_shard2          postgres:16   "docker-entrypoint.s…"   pg_shard2          9 minutes ago   Up 9 minutes   0.0.0.0:55434->5432/tcp, [::]:55434->5432/tcp
+pg_shard3          postgres:16   "docker-entrypoint.s…"   pg_shard3          9 minutes ago   Up 9 minutes   0.0.0.0:55435->5432/tcp, [::]:55435->5432/tcp
+pg_users_private   postgres:16   "docker-entrypoint.s…"   pg_users_private   9 minutes ago   Up 9 minutes   0.0.0.0:55437->5432/tcp, [::]:55437->5432/tcp
+pg_users_profile   postgres:16   "docker-entrypoint.s…"   pg_users_profile   9 minutes ago   Up 9 minutes   0.0.0.0:55436->5432/tcp, [::]:55436->5432/tcp
 
 ===== 2. horizontal: books per shard =====
  id | category_id | title 
@@ -145,5 +152,6 @@ NAME      IMAGE     COMMAND   SERVICE   CREATED   STATUS    PORTS
 ===== 7. CHECK enforcement (expect error) =====
 ERROR:  new row for relation "books" violates check constraint "category_id_check"
 DETAIL:  Failing row contains (99, 7, X, wrong, 2000).
+```
 ### Выводы
 Горизонтальный шардинг: 10 книг распределились 5/2/3 по диапазонам category_id. Вертикальный: users_full собирает данные с двух узлов по id. Stores на master. CHECK на шарде отклоняет чужой диапазон (ERROR). Маршрутизация INSERT — правилами на master-координаторе.

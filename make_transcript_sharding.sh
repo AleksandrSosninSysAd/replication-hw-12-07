@@ -2,7 +2,7 @@
 M="docker exec pg_master psql -U postgres -d app"
 {
 echo "===== 1. docker-compose ps ====="
-docker-compose ps
+docker-compose -f sharding/docker-compose.yml ps
 echo; echo "===== 2. horizontal: books per shard ====="
 docker exec pg_shard1 psql -U postgres -d app -c "SELECT id,category_id,title FROM books ORDER BY id;"
 docker exec pg_shard2 psql -U postgres -d app -c "SELECT id,category_id,title FROM books ORDER BY id;"
